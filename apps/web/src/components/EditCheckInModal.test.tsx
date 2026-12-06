@@ -84,6 +84,49 @@ describe('EditCheckInModal mode round-trip', () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
+  describe('callsign whitespace', () => {
+    function stubPatchCapture() {
+      const calls: Array<{ url: string; method: string; body: unknown }> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = typeof input === 'string' ? input : input.toString();
+          calls.push({
+            url,
+            method: init?.method ?? 'GET',
+            body: init?.body ? JSON.parse(String(init.body)) : undefined,
+          });
+          return new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }),
+      );
+      return calls;
+    }
+
+    it('saves a callsign typed with a trailing space, trimmed', async () => {
+      const calls = stubPatchCapture();
+      const onSaved = vi.fn();
+      render(
+        <EditCheckInModal
+          open
+          checkIn={makeCheckIn('rf')}
+          onClose={() => {}}
+          onSaved={onSaved}
+        />,
+      );
+      const callsign = screen.getByLabelText('Callsign');
+      await userEvent.clear(callsign);
+      await userEvent.type(callsign, 'KE0RF2 ');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalled());
+      const patch = calls.find((c) => c.method === 'PATCH');
+      expect((patch!.body as { callsign: string }).callsign).toBe('KE0RF2');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
   it('announces a rejected callsign in an alert region', async () => {
     // Previously this message was a plain red <div>: screen-reader users got
     // no signal at all that Save had refused, and colour was the only visual

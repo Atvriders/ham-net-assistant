@@ -20,4 +20,27 @@ describe('CallsignInput', () => {
     render(<CallsignInput value="W1AW" onChange={() => {}} />);
     expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'false');
   });
+
+  // Phone keyboards append a space after an autocomplete pick, and people
+  // type one out of habit. A callsign never contains whitespace, so the field
+  // drops it instead of handing "W1AW " to code that then rejects it.
+  it('drops a trailing space as it is typed', async () => {
+    const onChange = vi.fn();
+    render(<CallsignInput value="" onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'w1aw ');
+    expect(onChange).toHaveBeenLastCalledWith('W1AW');
+    expect(input).toHaveValue('W1AW');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('strips surrounding whitespace from a pasted callsign', async () => {
+    const onChange = vi.fn();
+    render(<CallsignInput value="" onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.click(input);
+    await userEvent.paste(' k0abc\t');
+    expect(onChange).toHaveBeenLastCalledWith('K0ABC');
+    expect(input).toHaveValue('K0ABC');
+  });
 });

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Input } from './ui/Input.js';
-
-const CALLSIGN_RE = /^[A-Z0-9]{3,7}$/;
+import { CALLSIGN_RE, normalizeCallsign } from '../lib/callsignName.js';
 
 interface Props extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   value: string;
@@ -14,7 +13,7 @@ export const CallsignInput = React.forwardRef<HTMLInputElement, Props>(
     React.useEffect(() => {
       setInternal(value);
     }, [value]);
-    const valid = CALLSIGN_RE.test(internal);
+    const valid = CALLSIGN_RE.test(normalizeCallsign(internal));
     return (
       <Input
         ref={ref}
@@ -22,7 +21,10 @@ export const CallsignInput = React.forwardRef<HTMLInputElement, Props>(
         value={internal}
         aria-invalid={internal.length === 0 ? undefined : !valid}
         onChange={(e) => {
-          const next = e.target.value.toUpperCase();
+          // Whitespace is dropped as it arrives (typed, pasted, or appended by
+          // a phone keyboard after an autocomplete pick), so every consumer
+          // gets the callsign it would store.
+          const next = normalizeCallsign(e.target.value);
           setInternal(next);
           onChange(next);
         }}

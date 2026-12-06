@@ -9,6 +9,18 @@ export interface DirectoryEntry {
 export const CALLSIGN_RE = /^[A-Z0-9]{3,7}$/;
 
 /**
+ * A callsign as the app stores it: no whitespace, uppercase.
+ *
+ * Callsigns never contain whitespace, but typed ones often arrive with some:
+ * a phone keyboard appends a space after an autocomplete pick, and pasted
+ * text carries tabs or a trailing space. Normalize BEFORE testing against
+ * CALLSIGN_RE: "W1AW " is a valid callsign, not an invalid one.
+ */
+export function normalizeCallsign(raw: string): string {
+  return raw.replace(/\s+/g, '').toUpperCase();
+}
+
+/**
  * Club member directory, loaded once per mount.
  *
  * A club's own members are the majority of every net's check-ins, so this is

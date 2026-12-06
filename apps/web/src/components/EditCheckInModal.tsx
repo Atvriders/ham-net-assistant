@@ -5,6 +5,7 @@ import { Modal } from './ui/Modal.js';
 import { Button } from './ui/Button.js';
 import { Input } from './ui/Input.js';
 import { CallsignInput } from './CallsignInput.js';
+import { CALLSIGN_RE, normalizeCallsign } from '../lib/callsignName.js';
 
 interface Props {
   open: boolean;
@@ -37,7 +38,8 @@ export function EditCheckInModal({ open, checkIn, onClose, onSaved }: Props) {
 
   async function save() {
     if (!checkIn) return;
-    if (!/^[A-Z0-9]{3,7}$/.test(callsign)) {
+    const cs = normalizeCallsign(callsign);
+    if (!CALLSIGN_RE.test(cs)) {
       setErr('Invalid callsign');
       return;
     }
@@ -50,7 +52,7 @@ export function EditCheckInModal({ open, checkIn, onClose, onSaved }: Props) {
     try {
       await apiFetch(`/checkins/${checkIn.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ callsign, nameAtCheckIn: trimmed, mode }),
+        body: JSON.stringify({ callsign: cs, nameAtCheckIn: trimmed, mode }),
       });
       onSaved();
       onClose();

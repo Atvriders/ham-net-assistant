@@ -46,7 +46,14 @@ ENV NODE_ENV=production
 # libssl3 is in the bookworm-slim base already; add ca-certs + gosu for step-down.
 # wget intentionally omitted — healthcheck uses node's built-in http to avoid
 # pulling an extra package into the final layer.
+#
+# `apt-get upgrade` first: the node base image can lag Debian's security
+# repository by weeks. The 2026-12-01 node:24-bookworm-slim still carried PAM,
+# zlib and zstd versions that bookworm-security had already fixed, so the
+# Trivy gate below failed on findings no code change could resolve. Upgrading
+# in the image build applies those fixes as soon as Debian ships them.
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends openssl ca-certificates gosu \
     && rm -rf /var/lib/apt/lists/*
 

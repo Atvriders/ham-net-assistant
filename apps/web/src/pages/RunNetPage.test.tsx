@@ -248,6 +248,42 @@ describe('RunNetPage roster log order and name display', () => {
     expect(rows[0]).toHaveTextContent('KA1AAA');
   });
 
+  // A phone keyboard appends a space after an autocomplete pick. The console
+  // used to test the raw "KD4DDD " against the callsign pattern, so Add (and
+  // Enter) silently did nothing while the name autofill — which trims — made
+  // the entry look fine.
+  it('logs a callsign typed with a trailing space, trimmed', async () => {
+    const fetchMock = makeRosterMockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    const log = await screen.findByRole('log', { name: 'Check-in log' });
+    await waitFor(() => {
+      expect(within(log).getAllByRole('listitem')).toHaveLength(3);
+    });
+    await userEvent.type(screen.getByLabelText('Callsign'), 'KD4DDD ');
+    await userEvent.type(screen.getByLabelText('Name'), 'Delta');
+    await userEvent.click(screen.getByTestId('checkin-add-button'));
+    await waitFor(() => {
+      expect(within(log).getAllByRole('listitem')).toHaveLength(4);
+    });
+    const post = fetchMock.mock.calls.find(
+      ([u, init]) =>
+        String(u).endsWith('/api/sessions/s1/checkins') && init?.method === 'POST',
+    );
+    expect(JSON.parse(String(post![1]!.body)).callsign).toBe('KD4DDD');
+  });
+
+  it('Enter after a callsign with a trailing space moves on to the Name field', async () => {
+    vi.stubGlobal('fetch', makeRosterMockFetch());
+    renderPage();
+    const log = await screen.findByRole('log', { name: 'Check-in log' });
+    await waitFor(() => {
+      expect(within(log).getAllByRole('listitem')).toHaveLength(3);
+    });
+    await userEvent.type(screen.getByLabelText('Callsign'), 'KD4DDD {Enter}');
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+  });
+
   it('does not scroll the roster on initial load — only when a NEW check-in arrives', async () => {
     // jsdom has no scrollIntoView; install a spy so the effect's guard passes.
     const scrollSpy = vi.fn();

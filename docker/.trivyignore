@@ -33,8 +33,26 @@
 # @prisma/config depends on deepmerge-ts 8 — check at expiry and drop this
 # entry then.
 #
-# exp: 2026-11-30
-CVE-2026-40345 exp:2026-11-30
+# Re-checked 2026-12-05: 6.19.3 is still the newest Prisma 6 release and its
+# @prisma/config still pins deepmerge-ts 7.1.5. The fix arrives with the
+# Prisma 7 migration, which is its own project. Re-dated, same reasoning.
+#
+# exp: 2027-03-01
+CVE-2026-40345 exp:2027-03-01
+
+# ---------------------------------------------------------------------------
+# effect (CVE-2026-121707, GHSA-7589-6fvf-x4pw) — HIGH, ReDoS in
+# Schema.TemplateLiteral's compiled regex. Fixed upstream in 3.22.1.
+#
+# Same path and same reasoning as deepmerge-ts above: the only copy in the
+# image is @prisma/config@6.19.3's EXACT pin (effect 3.21.0), loaded once per
+# container start by `prisma migrate deploy`. On top of the input being this
+# image's own schema, the vulnerable code is not used at all: @prisma/config's
+# dist contains no reference to Schema.TemplateLiteral (checked 2026-12-05).
+# Not overridden, for the reason given above for deepmerge-ts.
+#
+# exp: 2027-03-01
+CVE-2026-121707 exp:2027-03-01
 
 # NOTE: the npm-bundled CVEs previously waived here (tar, brace-expansion,
 # undici) are gone for a better reason than a waiver — the runtime image no

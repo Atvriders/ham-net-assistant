@@ -35,6 +35,7 @@ import { RecentCallsigns, type RecentCallsign } from '../components/RecentCallsi
 import { RepeaterFacts } from '../components/RepeaterFacts.js';
 import { useMediaQuery } from '../lib/useMediaQuery.js';
 import { moveItem } from '../lib/reorder.js';
+import { CALLSIGN_RE, normalizeCallsign } from '../lib/callsignName.js';
 
 interface NetLinkWithRepeater {
   id: string;
@@ -703,7 +704,8 @@ export function RunNetPage() {
   // click+Enter can't log the same operator twice) and error-surfacing.
   const addCheckInAction = useAsyncAction(async () => {
     if (!sessionId) return;
-    if (!/^[A-Z0-9]{3,7}$/.test(callsign)) return;
+    const cs = normalizeCallsign(callsign);
+    if (!CALLSIGN_RE.test(cs)) return;
     const trimmed = name.trim();
     if (!trimmed) return;
     const capitalized = capitalizeFirst(trimmed);
@@ -711,7 +713,7 @@ export function RunNetPage() {
     await apiFetch(`/sessions/${sessionId}/checkins`, {
       method: 'POST',
       body: JSON.stringify({
-        callsign,
+        callsign: cs,
         nameAtCheckIn: capitalized,
         ...(trimmedComment ? { comment: trimmedComment } : {}),
         mode,
@@ -747,7 +749,7 @@ export function RunNetPage() {
       e.preventDefault();
       // If callsign is valid but name is empty, jump to the name field instead
       // of silently no-op. This gives the user a clear next step.
-      if (/^[A-Z0-9]{3,7}$/.test(callsign) && !name.trim()) {
+      if (CALLSIGN_RE.test(normalizeCallsign(callsign)) && !name.trim()) {
         const nameInput = document.getElementById('checkin-name-input') as HTMLInputElement | null;
         nameInput?.focus();
         return;
